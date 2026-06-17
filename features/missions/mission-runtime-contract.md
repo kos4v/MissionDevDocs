@@ -47,7 +47,7 @@
   "templateTeamId": null,
   "teamInitialConfigId": 77,
   "status": "InProgress",
-  "resultVisibilityMode": "AfterExpertReview",
+  "resultVisibilityMode": "AfterManualPublish",
   "startedAtUtc": "2026-06-16T10:15:00Z",
   "isActive": true
 }
@@ -59,7 +59,7 @@
 | --- | --- | --- |
 | `MissionCode` | string | стабильный код миссии |
 | `RuntimeMode` | enum | `TeamInitialConfig`, `TemplateTeamSnapshot` |
-| `TeamId` | int | игровое состояние X |
+| `TeamId` | int | игровое состояние X; в постоянном домене соответствует будущему `MissionRunId` |
 | `TemplateTeamId` | int? | шаблонная команда, если стартовали из snapshot |
 | `TeamInitialConfigId` | int? | стартовые условия, если стартовали из `TeamInitialConfig` |
 | `Status` | enum | runtime-статус попытки |
@@ -69,13 +69,24 @@
 
 ### Где может храниться до полной БД домена
 
-Допустимые варианты для MVP:
+Рассматривались варианты для MVP:
 
 - отдельная runtime-таблица `MissionRuntimeContext`;
 - `json`-payload рядом с текущей `Team`;
 - отдельное key-value хранилище mission runtime.
 
-Для MVP важно не место хранения, а стабильный контракт чтения:
+### Принятое решение
+
+Для platform-first этапов принимается отдельная runtime-таблица `MissionRuntimeContext`.
+
+Причины выбора:
+
+- backend и frontend получают одно стабильное место чтения mission-контекста;
+- не нужно смешивать mission runtime с текущей моделью `Team`;
+- проще мигрировать в постоянные сущности `Mission`, `MissionAttempt`, `MissionTask`;
+- проще отлаживать активный контекст и его жизненный цикл.
+
+Для MVP важно зафиксировать стабильный контракт чтения:
 
 - `MissionContextService.GetCurrent(teamId)`
 - `MissionContextService.RequireCurrent(teamId)`
@@ -116,13 +127,19 @@
 | Поле | Тип | Назначение |
 | --- | --- | --- |
 | `AttemptRuntimeId` | string | временный идентификатор runtime-прохождения до ввода полной БД |
-| `TeamId` | int | игровое состояние X |
+| `TeamId` | int | игровое состояние X; соответствует будущему `MissionRunId` |
 | `UserId` | string | кто выполнил действие |
 | `EventType` | string | тип события |
 | `EntityType` | string? | тип сущности X |
 | `EntityId` | string? | id сущности X |
 | `PayloadJson` | json | дополнительные данные |
 | `OccurredAtUtc` | datetime | время |
+
+Замечание по миграции:
+
+- в runtime-first слое поле называется `teamId`, потому что текущий X еще живет на `Team.Id`;
+- при переносе на постоянную БД домена это поле должно стать `MissionRunId`;
+- при проектировании runtime-схемы нужно считать `teamId` техническим алиасом будущего `MissionRunId`.
 
 ### Каталог событий MVP
 
@@ -169,12 +186,14 @@
   "status": "InProgress",
   "tasks": [
     {
-      "code": "WATCH_10_SEISMICS",
-      "title": "Изучить 10 сейсмик",
+      "code": "SEISMIC_PROGRAM",
+      "title": "Провести программу сейсмики",
       "status": "InProgress",
       "metrics": {
-        "viewedSeismics": 7,
-        "requiredSeismics": 10
+        "totalProfiles": 4,
+        "snProfiles": 2,
+        "weProfiles": 2,
+        "maxProfiles": 8
       }
     }
   ],
@@ -189,6 +208,15 @@
 - `MissionEvent`;
 - текущее состояние X: `PurchasedSeismic`, `PurchasedBorehole`, `PurchasedLogName`, бюджеты, статусы;
 - runtime-конфиг задач миссии.
+
+Для `SEISMIC_PROGRAM` публичные progress-метрики должны совпадать с доменным определением задачи:
+
+- `totalProfiles`
+- `snProfiles`
+- `weProfiles`
+- `maxProfiles`
+
+Метрики вида `viewedSeismics` и `requiredSeismics` допустимы только для отдельной action-based задачи просмотра, если такая задача существует как самостоятельный `MissionTask`.
 
 ### Когда вызывается
 
@@ -276,6 +304,19 @@
 }
 ```
 
+## ResultVisibilityMode
+
+### Значения
+
+| Значение | Смысл |
+| --- | --- |
+| `Immediate` | результаты доступны сразу после завершения миссии |
+| `AfterAutoCheck` | результаты доступны после завершения автопроверки |
+| `AfterExpertReview` | результаты доступны сразу после завершения экспертной проверки |
+| `AfterManualPublish` | результаты доступны только после явной публикации экспертом или админом |
+
+Для ГРР MVP базовым режимом следует считать `AfterManualPublish`, потому что сценарий уже предполагает отдельный шаг публикации итогов после комиссии.
+
 ## Граница между runtime и постоянным доменом
 
 До полной БД домена:
@@ -295,7 +336,7 @@
 
 До начала реализации должны быть явно согласованы:
 
-1. Где хранится временный `MissionContext`.
+1. Как мигрировать `MissionRuntimeContext` в постоянные `Mission` / `MissionAttempt` без потери активного runtime.
 2. Какая стратегия дедупликации используется для просмотренных сущностей.
 3. Какие `eventType` считаются audit-only, а какие входят в progress.
 4. Как выбирается `evaluatorKey` для `MissionTask`.

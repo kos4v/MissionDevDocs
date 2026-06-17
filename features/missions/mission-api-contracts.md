@@ -12,16 +12,27 @@
 
 ## Player API
 
+### Правило выбора Current
+
+Для этапов runtime-first действует простое правило:
+
+- у одного игрового состояния X (`TeamId` в текущем X) может быть только один активный `MissionContext`;
+- `GET /Api/V1/Missions/Current` определяется только по текущему `TeamId` из пользовательского контекста;
+- если у пользователя есть несколько назначенных миссий, одновременно активной считается только та, для которой уже поднято отдельное игровое состояние X;
+- полноценный выбор между несколькими миссиями переносится на этап после ввода `PlayerTeam` / `MissionRun` и отдельного механизма переключения.
+
 ### `GET /Api/V1/Missions/Current`
 
 Возвращает текущий mission-контекст для активного игрового состояния.
+
+В runtime-first API поле `teamId` означает текущее игровое состояние X. После рефактора доменной модели это поле должно маппиться в `MissionRunId`.
 
 ```json
 {
   "missionCode": "GRR_2026",
   "status": "InProgress",
   "teamId": 12345,
-  "resultVisibilityMode": "AfterExpertReview",
+  "resultVisibilityMode": "AfterManualPublish",
   "startedAtUtc": "2026-06-16T10:15:00Z"
 }
 ```
@@ -60,12 +71,14 @@
   "status": "InProgress",
   "tasks": [
     {
-      "code": "WATCH_10_SEISMICS",
-      "title": "Изучить 10 сейсмик",
+      "code": "SEISMIC_PROGRAM",
+      "title": "Провести программу сейсмики",
       "status": "InProgress",
       "metrics": {
-        "viewedSeismics": 7,
-        "requiredSeismics": 10
+        "totalProfiles": 4,
+        "snProfiles": 2,
+        "weProfiles": 2,
+        "maxProfiles": 8
       }
     }
   ],
@@ -128,6 +141,8 @@ Response:
   "savedAtUtc": "2026-06-16T11:02:00Z"
 }
 ```
+
+На runtime-first этапах draft может храниться внутри `MissionContext` или в отдельной runtime-таблице. После ввода постоянной БД draft должен быть перенесен в `MissionAnswerDraft`.
 
 ### `POST /Api/V1/Missions/Current/Submit`
 
@@ -201,7 +216,7 @@ Response:
   "title": "ГРР",
   "missionKind": "Exploration",
   "teamInitialConfigId": 77,
-  "resultVisibilityMode": "AfterExpertReview"
+  "resultVisibilityMode": "AfterManualPublish"
 }
 ```
 
@@ -318,5 +333,5 @@ Response:
 
 1. Какие поля обязательны в player payload'ах.
 2. Нужна ли отдельная ручка `GET /Api/V1/Missions`.
-3. Как фронт выбирает активную миссию, если их несколько.
+3. Какой отдельный endpoint переключения активной миссии вводится после этапа `PlayerTeam` / `MissionRun`.
 4. Какие коды ошибок становятся пользовательскими текстами, а какие остаются техническими.

@@ -104,6 +104,7 @@ MissionAttempt
 - `MissionTask`;
 - `MissionQuestion`;
 - `MissionAnswer`;
+- `MissionReferenceModel`;
 - `MissionEvent`;
 - `MissionEvaluationResult`;
 - `MissionTaskResult`.

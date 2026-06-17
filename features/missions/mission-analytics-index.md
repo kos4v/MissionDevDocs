@@ -8,6 +8,7 @@
 | --- | --- |
 | `mission-domain-model.md` | Доменная модель: сущности, связи, статусы, ответы, события, результаты |
 | `mission-current-x-integration.md` | Примеры, как миссии работают с текущими `Team`, `TeamInitialConfig`, `TeamSnapshotService` и `Purchased*` |
+| `mission-delivery-plan.md` | Основной документ для разработки: этапы, задачи, статусы, порядок выполнения, риски |
 | `mission-implementation-roadmap.md` | Поэтапный план внедрения, API-скетчи, MVP для ГРР, открытые вопросы |
 | `mission-backlog.md` | Бэклог работ, включая изменение доменной модели `Team` |
 | `mission-runtime-contract.md` | Контракты временного mission runtime: `MissionContext`, `MissionEvent`, `MissionProgress`, `EvaluationRuleJson` |
@@ -26,15 +27,16 @@
 - автоматическую и экспертную проверку;
 - экран итогов комиссии.
 
-## Рекомендуемый MVP
+## Рекомендуемый порядок работы
 
-Для первой миссии ГРР достаточно:
+Рабочий порядок для первой миссии ГРР:
 
-1. Подготовить шаблонные команды и mission runtime поверх текущего X.
-2. Добавить `MissionContextService`, `MissionPolicyService`, `MissionUiPolicyService`.
-3. Писать события просмотров и ключевых действий через `MissionEventService`.
-4. Считать живой progress через `MissionProgressService`.
-5. Собрать mission-like MVP ГРР без обязательного ввода полной БД домена.
-6. После проверки runtime перенести его на постоянные сущности `Mission`, `MissionAttempt`, `MissionTask` и связанные результаты.
-7. Дать игроку финальную форму: классификация скважин, контур, контакты, параметры, запасы, обоснование.
-8. Посчитать автоматические метрики и дать эксперту опубликовать решение комиссии.
+1. Вести реализацию по `mission-delivery-plan.md`.
+2. Подготовить шаблонные команды и mission runtime поверх текущего X.
+3. Добавить `MissionContextService`, `MissionPolicyService`, `MissionUiPolicyService`.
+4. Писать события просмотров и ключевых действий через `MissionEventService`.
+5. Считать живой progress через `MissionProgressService`.
+6. Собрать mission-like MVP ГРР без обязательного ввода полной БД домена.
+7. После проверки runtime перенести его на постоянные сущности `Mission`, `MissionAttempt`, `MissionTask` и связанные результаты.
+8. Дать игроку финальную форму: классификация скважин, контур, контакты, параметры, запасы, обоснование.
+9. Посчитать автоматические метрики и дать эксперту опубликовать решение комиссии.
