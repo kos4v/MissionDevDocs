@@ -4,21 +4,27 @@
 
 Этот документ хранит только незавершенные задачи по миссиям. Все уже сделанные переименования, JWT-переход на `ActiveMissionRunId`, `Reset/Restore/Permission/CompleteMove` и save/restore-контракты сюда больше не входят.
 
+## Summary
+
+Сейчас у миссий уже есть базовая доменная опора: `Mission`, пул `MissionTask`, назначение задач в миссию, `MissionAttempt`, отдельный `MissionRun` для прохождения и bootstrap первой миссии `GRR_2026`.
+
+Следующий смысловой слой - сделать так, чтобы миссия реально меняла доступность игровых действий через `ActionPolicy`. Для ГРР это особенно важно: нужно разрешить разведочные действия и закрыть то, что не входит в сценарий, например сеть и добычные статусы.
+
+После `ActionPolicy` можно подключать автоматическую фиксацию `MissionEvent` по успешным backend actions и считать progress по первым задачам.
+
 ## Что еще осталось
 
-1. Добавить `Mission`, `MissionTask`, `MissionTaskCriterion`, `MissionTaskMetric`, `MissionAttempt`, `MissionAttemptCriterionProgress`, `MissionSubmission` и `MissionEvent` в доменную модель.
-2. Добавить назначение миссии админом и создание `MissionAttempt`.
-3. Добавить `MissionAttemptService`.
-4. Добавить bootstrap/seed `Mission` для `GRR_2026`.
-5. Подключить миссии к общему слою `ActionPolicy`: сейсмика, одиночные скважины, запрет сети и добычных статусов.
-6. Подключить `ActionPolicy` к общему слою `UiPolicy`.
-7. Добавить `MissionEventService` с `RecordAsync` и `RecordUniqueAsync`.
-8. Добавить события просмотра стартовых скважин.
-9. Добавить progress по `START_WELL_ANALYSIS` и `SEISMIC_PROGRAM`.
+1. Подключить миссии к общему слою `ActionPolicy`: сейсмика, одиночные скважины, запрет сети и добычных статусов.
+2. Подключить `ActionPolicy` к общему слою `UiPolicy`.
+3. Добавить `MissionEventService` с `RecordAsync` и `RecordUniqueAsync`.
+4. Добавить `MissionActionEventMap` и filter, который пишет `MissionEvent` по успешным actions с `[ActionPolicy]`.
+5. Добавить события просмотра стартовых скважин.
+6. Добавить progress по `START_WELL_ANALYSIS` и `SEISMIC_PROGRAM`.
+7. Добавить lifecycle-команды `Submit`, `Review`, `PublishResults`.
 
 ## Следующий шаг
 
-После этих задач уже можно будет увидеть живой скелет миссии, не заходя в тяжелую часть финальной проверки.
+После этих задач можно будет пройти первый end-to-end сценарий миссии: назначить попытку, играть в отдельном `MissionRun`, фиксировать события и считать progress.
 
 ## Бэклог после MVP
 

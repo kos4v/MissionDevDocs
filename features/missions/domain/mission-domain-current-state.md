@@ -38,7 +38,7 @@
 - save/restore/snapshot;
 - reset/complete move.
 
-Миссия должна ссылаться на `MissionRunId`, но не дублировать игровые данные.
+`MissionAttempt` ссылается на `MissionRunId`, но миссионный слой не дублирует игровые данные.
 
 ## MissionRunInitialConfig
 
@@ -62,7 +62,8 @@ OilCaseX.Domain/Data/Base/Economic/InitialConfig/MissionRunInitialConfigs/
 erDiagram
     Squad ||--o{ User : contains
     Squad ||--o{ MissionRun : owns
-    Mission ||--o{ MissionTask : contains
+    Mission ||--o{ MissionTaskAssignment : contains
+    MissionTask ||--o{ MissionTaskAssignment : reused_by
     MissionTask ||--o{ MissionTaskCriterion : checks
     MissionTask ||--o{ MissionTaskMetric : measures
     Mission ||--o{ MissionAttempt : creates

@@ -56,7 +56,6 @@ User.SquadId == MissionRun.OwnerSquadId
 | --- | --- |
 | `MissionAttempt.MissionId` | какую миссию загрузить |
 | `MissionAttempt.Status` | можно ли менять игровое состояние |
-| `MissionAttempt.IsActive` | применять ли mission restrictions |
 | `Mission.ResultVisibilityMode` | доступность итогов миссии |
 
 Если активного `MissionAttempt` нет, mission restrictions не применяются.

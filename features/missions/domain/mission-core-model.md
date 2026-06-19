@@ -11,7 +11,7 @@
 - связь со стартовым `MissionRunInitialConfig`;
 - литологическую модель;
 - режим публикации результатов;
-- список задач;
+- состав задач из общего пула;
 - набор action policy restrictions.
 
 `MissionRunInitialConfig` остается техническим стартовым конфигом. `Mission` становится точкой входа, из которой понятно, какой стартовый конфиг, какие задачи и какие ограничения нужно применить.
@@ -28,9 +28,9 @@ public class Mission
     public int MissionRunInitialConfigId { get; set; }
     public MissionRunInitialConfig? MissionRunInitialConfig { get; set; }
     public int LithologicalModelId { get; set; }
-    public MissionResultVisibilityMode ResultVisibilityMode { get; set; }
+    public EnumMissionResultVisibilityMode ResultVisibilityMode { get; set; }
     public bool IsPublished { get; set; }
-    public List<MissionTask>? Tasks { get; set; }
+    public List<MissionTaskAssignment>? TaskAssignments { get; set; }
 }
 ```
 
@@ -48,13 +48,14 @@ public class Mission
 
 Так `Mission` становится сценарной точкой входа, а `MissionRunInitialConfig` остается только стартовым состоянием X.
 
-## MissionTask, MissionTaskCriterion и MissionSubmission
+## MissionTask, MissionTaskAssignment, MissionTaskCriterion и MissionSubmission
 
 Задачи, их критерии и пользовательские ответы описаны отдельно: [mission-task-model.md](mission-task-model.md).
 
 Короткая граница ответственности:
 
-- `MissionTask` - верхнеуровневая задача из блока 2 описания миссии;
+- `MissionTask` - задача из общего пула задач;
+- `MissionTaskAssignment` - включение задачи в конкретную миссию с порядком, обязательностью и весом;
 - `MissionTaskCriterion` - проверяемый подпункт задачи;
 - `MissionSubmission` - ответы игрока, которые нельзя восстановить из `Purchased*` и событий.
 
@@ -70,47 +71,37 @@ public class MissionAttempt
     public Mission? Mission { get; set; }
     public int MissionRunId { get; set; }
     public MissionRun? MissionRun { get; set; }
-    public MissionAttemptStatus Status { get; set; }
+    public EnumMissionAttemptStatus Status { get; set; }
     public DateTime StartedAtUtc { get; set; }
     public DateTime? SubmittedAtUtc { get; set; }
     public DateTime? ReviewedAtUtc { get; set; }
     public DateTime? ResultsPublishedAtUtc { get; set; }
-    public bool IsActive { get; set; }
 }
 ```
 
 Ограничения MVP:
 
-- один активный `MissionAttempt` на один `MissionRun`;
+- один `MissionRun` может быть связан максимум с одним `MissionAttempt`;
+- повторное прохождение той же миссии создается как новый `MissionAttempt` с новым `MissionRun`;
 - обычная песочница может не иметь `MissionAttempt`;
-- если `MissionAttempt.IsActive = true`, сервисы X применяют mission policy;
+- если активный `MissionRun` связан с `MissionAttempt`, сервисы X применяют mission policy;
 - после submit игровые изменения закрываются через `ActionPolicy`.
 
-## MissionAttemptStatus
+## Mission enum
 
-```csharp
-public enum MissionAttemptStatus
-{
-    InProgress,
-    Submitted,
-    Reviewed,
-    ResultsPublished,
-    Cancelled,
-    Blocked
-}
-```
+Mission enum лежат в `OilCaseX.Lithological.Domain/Models/Enums/Missions`.
 
-## MissionResultVisibilityMode
+### EnumMissionAttemptStatus
 
-```csharp
-public enum MissionResultVisibilityMode
-{
-    Immediate,
-    AfterAutoCheck,
-    AfterExpertReview,
-    AfterManualPublish
-}
-```
+`EnumMissionAttemptStatus` описывает lifecycle конкретного прохождения миссии.
+
+Значения: `InProgress`, `Submitted`, `Reviewed`, `ResultsPublished`, `Cancelled`, `Blocked`.
+
+### EnumMissionResultVisibilityMode
+
+`EnumMissionResultVisibilityMode` описывает, когда пользователь увидит результат.
+
+Значения: `Immediate`, `AfterAutoCheck`, `AfterExpertReview`, `AfterManualPublish`.
 
 Для `GRR_2026` целевой режим - `AfterManualPublish`, потому что итог должен выглядеть как решение комиссии после проверки материалов ГРР.
 

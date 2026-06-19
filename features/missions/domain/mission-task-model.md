@@ -2,23 +2,21 @@
 
 ## MissionTask
 
-`MissionTask` - верхнеуровневая задача миссии. В `GRR_2026` это строки из блока 2 описания миссии.
+`MissionTask` - задача из общего пула задач. Ее можно использовать в разных миссиях.
+
+В `GRR_2026` задачи из пула включаются в миссию через `MissionTaskAssignment`.
 
 ```csharp
 public class MissionTask
 {
     public int Id { get; set; }
-    public int MissionId { get; set; }
-    public Mission? Mission { get; set; }
     public required string Code { get; set; }
     public required string Title { get; set; }
     public string? Description { get; set; }
-    public MissionTaskKind Kind { get; set; }
-    public decimal MaxScore { get; set; }
-    public int SortOrder { get; set; }
-    public bool IsRequired { get; set; }
+    public EnumMissionTaskKind Kind { get; set; }
     public List<MissionTaskCriterion>? Criteria { get; set; }
     public List<MissionTaskMetric>? Metrics { get; set; }
+    public List<MissionTaskAssignment>? Assignments { get; set; }
 }
 ```
 
@@ -31,6 +29,28 @@ public class MissionTask
 | `EXPLORATION_DRILLING` | пробурить одиночные разведочные скважины |
 | `RESEARCH_PROGRAM` | заказать исследования по новым скважинам |
 | `PRELIMINARY_RESERVES` | отправить предварительную интерпретацию и запасы |
+
+## MissionTaskAssignment
+
+`MissionTaskAssignment` - включение задачи из пула в конкретную миссию.
+
+Эта сущность хранит параметры, которые зависят от миссии, а не от самой задачи: порядок, обязательность и максимальный вес.
+
+```csharp
+public class MissionTaskAssignment
+{
+    public int Id { get; set; }
+    public int MissionId { get; set; }
+    public Mission? Mission { get; set; }
+    public int MissionTaskId { get; set; }
+    public MissionTask? MissionTask { get; set; }
+    public decimal MaxScore { get; set; }
+    public int SortOrder { get; set; }
+    public bool IsRequired { get; set; }
+}
+```
+
+Так одна и та же задача может быть переиспользована в другой миссии с другим порядком, весом или обязательностью.
 
 ## MissionTaskCriterion
 
@@ -45,7 +65,7 @@ public class MissionTaskCriterion
     public required string Code { get; set; }
     public required string Title { get; set; }
     public string? Description { get; set; }
-    public MissionTaskCriterionKind Kind { get; set; }
+    public EnumMissionTaskCriterionKind Kind { get; set; }
     public string EvaluationRuleJson { get; set; } = "{}";
     public decimal MaxScore { get; set; }
     public int SortOrder { get; set; }
@@ -82,7 +102,7 @@ public class MissionTaskMetric
     public MissionTask? MissionTask { get; set; }
     public required string Code { get; set; }
     public required string Title { get; set; }
-    public MissionTaskMetricKind Kind { get; set; }
+    public EnumMissionTaskMetricKind Kind { get; set; }
     public string CalculationRuleJson { get; set; } = "{}";
     public string? Unit { get; set; }
     public int SortOrder { get; set; }
@@ -101,7 +121,7 @@ public class MissionTaskMetric
 
 ## MissionAttemptCriterionProgress
 
-`MissionTaskCriterion` описывает критерий один раз в рамках миссии. Для конкретного прохождения состояние критерия хранится отдельно.
+`MissionTaskCriterion` описывает критерий один раз в рамках задачи из пула. Для конкретного прохождения состояние критерия хранится отдельно.
 
 ```csharp
 public class MissionAttemptCriterionProgress
@@ -111,7 +131,7 @@ public class MissionAttemptCriterionProgress
     public MissionAttempt? MissionAttempt { get; set; }
     public int MissionTaskCriterionId { get; set; }
     public MissionTaskCriterion? MissionTaskCriterion { get; set; }
-    public MissionCriterionProgressStatus Status { get; set; }
+    public EnumMissionCriterionProgressStatus Status { get; set; }
     public decimal? Score { get; set; }
     public string ValueJson { get; set; } = "{}";
     public DateTime CalculatedAtUtc { get; set; }
@@ -148,6 +168,10 @@ public class MissionSubmission
 - предварительные запасы нефти/газа.
 
 ## Что не смешиваем
+
+`MissionTask` описывает задачу из общего пула.
+
+`MissionTaskAssignment` описывает, как задача включена в конкретную миссию.
 
 `MissionTaskCriterion` описывает, что нужно проверить.
 

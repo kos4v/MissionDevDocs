@@ -87,3 +87,15 @@ DeniedActions =
 - dev-only действия.
 
 После этого расширять каталог по контроллерам и страницам.
+
+## 7. Mission event integration
+
+`ActionPolicyAttribute` также используется миссиями как разметка backend-действий.
+
+Сам `ActionPolicyAttribute` не должен знать про `MissionEvent`. Связь хранится отдельно в mission-слое:
+
+```text
+ActionPolicy type -> MissionEventType + RecordMode
+```
+
+После успешного выполнения API action mission event filter читает action policy types endpoint-а и пишет `MissionEvent` только для тех types, которые есть в `MissionActionEventMap`.

@@ -11,9 +11,10 @@ public sealed class MissionBootstrapDefinition
     public required string Title { get; init; }
     public required string MissionRunInitialConfigName { get; init; }
     public int LithologicalModelId { get; init; }
-    public MissionResultVisibilityMode ResultVisibilityMode { get; init; }
+    public EnumMissionResultVisibilityMode ResultVisibilityMode { get; init; }
     public required IReadOnlyCollection<Type> DeniedActions { get; init; }
-    public required IReadOnlyList<MissionTaskDefinition> Tasks { get; init; }
+    public required IReadOnlyList<MissionTaskDefinition> TaskPool { get; init; }
+    public required IReadOnlyList<MissionTaskAssignmentDefinition> TaskAssignments { get; init; }
 }
 ```
 
@@ -25,7 +26,7 @@ MissionRunInitialConfigName = GRR_2026
 ResultVisibilityMode = AfterManualPublish
 ```
 
-Bootstrap нужен только для первичного наполнения. `Mission` хранит постоянное описание сценария и задачи, а `MissionAttempt` - состояние конкретного прохождения.
+Bootstrap нужен только для первичного наполнения. `MissionTask` хранит общий пул задач, `MissionTaskAssignment` хранит состав конкретной миссии, а `MissionAttempt` - состояние конкретного прохождения.
 
 ## MissionAttemptService
 
@@ -37,7 +38,7 @@ Bootstrap нужен только для первичного наполнени
 - найти активный `MissionAttempt` по `MissionRunId`;
 - вернуть `null`, если это обычная песочница;
 - бросить понятную ошибку, если действие требует активной миссии;
-- загрузить `Mission` и `MissionTask` для активного прохождения;
+- загрузить `Mission`, `MissionTaskAssignment` и `MissionTask` для активного прохождения;
 - проверить, что миссия не в закрытом статусе перед изменением игрового состояния.
 
 Ориентировочный интерфейс:
@@ -112,7 +113,9 @@ Progress для MVP можно считать без отдельной табл
 | `RESEARCH_PROGRAM` | `PurchasedLogName`, керн, ГДИ | полнота исследований по новым скважинам |
 | `PRELIMINARY_RESERVES` | `MissionSubmission.AnswerJson` | отправлены интерпретация и запасы |
 
-`MissionTaskCriterion` задает подпункты проверки внутри задачи. Например, сейсмика разбивается на minimum count, maximum count, Север-Юг и Запад-Восток.
+`MissionTaskCriterion` задает подпункты проверки внутри задачи из пула. Например, сейсмика разбивается на minimum count, maximum count, Север-Юг и Запад-Восток.
+
+`MissionTaskAssignment` задает, какие задачи входят в `GRR_2026`, в каком порядке они отображаются, обязательны ли они и какой максимальный балл дают в этой миссии.
 
 `MissionSubmission` нужен там, где ответ игрока нельзя восстановить из X: классификация стартовых скважин, интервалы, контур, контакты, подсчетные параметры и запасы.
 
@@ -127,4 +130,4 @@ Progress для MVP можно считать без отдельной табл
 - `MissionEvaluationResult`;
 - `MissionTaskResult`.
 
-Эти сущности не нужны для первого скелета. Их стоит добавлять после того, как станет ясно, что `Mission + MissionTask + MissionAttempt + Policy + Event` хорошо ложатся на текущий X.
+Эти сущности не нужны для первого скелета. Их стоит добавлять после того, как станет ясно, что `Mission + MissionTaskAssignment + MissionTask + MissionAttempt + Policy + Event` хорошо ложатся на текущий X.

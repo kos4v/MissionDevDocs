@@ -31,18 +31,19 @@
 Для первой миссии `GRR_2026` не создаем полноценную универсальную платформу назначений, ответов и проверки. Но базовые сущности миссии нужны сразу, потому что `MissionRunInitialConfig` не хранит сценарий и задачи.
 
 1. `Mission` в БД.
-2. `MissionTask` в БД.
-3. `MissionTaskCriterion` в БД.
-4. `MissionTaskMetric` в БД.
-5. `MissionAttempt` в БД.
-6. `MissionAttemptCriterionProgress` в БД или on-demand progress service.
-7. `MissionSubmission` в БД.
-8. `MissionEvent` в БД.
-9. Bootstrap-конфиг `GRR_2026` в коде или seed-данных.
-10. `MissionEventService`.
-11. `MissionAttemptService`.
-12. `ActionPolicy` restrictions from active mission.
-13. `MissionProgressService`.
+2. `MissionTask` в БД как общий пул задач.
+3. `MissionTaskAssignment` в БД как состав конкретной миссии.
+4. `MissionTaskCriterion` в БД.
+5. `MissionTaskMetric` в БД.
+6. `MissionAttempt` в БД.
+7. `MissionAttemptCriterionProgress` в БД или on-demand progress service.
+8. `MissionSubmission` в БД.
+9. `MissionEvent` в БД.
+10. Bootstrap-конфиг `GRR_2026` в коде или seed-данных.
+11. `MissionEventService`.
+12. `MissionAttemptService`.
+13. `ActionPolicy` restrictions from active mission.
+14. `MissionProgressService`.
 
 Таблицы `MissionQuestion`, `MissionEvaluationResult` и `MissionTaskResult` пока считаются целевой моделью следующего этапа, а не обязательной частью MVP.
 
@@ -51,7 +52,8 @@
 - `Squad` - только группа пользователей.
 - `MissionRun` - только игровое прохождение.
 - `Mission` - сценарий миссии, задачи и ссылка на стартовый `MissionRunInitialConfig`.
-- `MissionTask` - задача внутри миссии.
+- `MissionTask` - задача из общего пула задач.
+- `MissionTaskAssignment` - включение задачи в конкретную миссию.
 - `MissionTaskCriterion` - проверяемый подпункт задачи.
 - `MissionTaskMetric` - фактическая метрика задачи.
 - `MissionAttempt` - конкретное прохождение миссии поверх `MissionRun`.

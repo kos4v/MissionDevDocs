@@ -27,6 +27,51 @@ public interface IMissionEventService
 
 `RecordUniqueAsync` пишет событие только один раз по ключу уникальности. Он нужен для progress-событий, где повторные открытия не должны увеличивать прогресс.
 
+## Связь с ActionPolicy
+
+Для событий игровых действий используем уже существующую разметку `[ActionPolicy(...)]`.
+
+Идея:
+
+1. API action помечен `ActionPolicyAttribute`.
+2. ActionPolicy filter проверяет доступ.
+3. После успешного выполнения action отдельный mission event filter читает action policy types с endpoint.
+4. Если action type есть в `MissionActionEventMap`, filter пишет `MissionEvent`.
+5. Если активного `MissionAttempt` нет, событие не пишется.
+
+Так `[ActionPolicy]` становится единой разметкой backend-действий, а mission events не требуют отдельного атрибута на те же ручки.
+
+## MissionActionEventMap
+
+`MissionActionEventMap` связывает action policy type с event type и режимом записи.
+
+```csharp
+public static class MissionActionEventMap
+{
+    public static readonly IReadOnlyDictionary<Type, MissionActionEventBinding> Map =
+        new Dictionary<Type, MissionActionEventBinding>
+        {
+            [typeof(ActionPolicies.Map.Seismic.Purchase)] = new(
+                EventType: MissionEventTypes.SeismicPurchased,
+                RecordMode: MissionEventRecordMode.Record),
+
+            [typeof(ActionPolicies.Results.StartBorehole.View)] = new(
+                EventType: MissionEventTypes.StartBoreholeViewed,
+                RecordMode: MissionEventRecordMode.RecordUnique)
+        };
+}
+```
+
+```csharp
+public sealed record MissionActionEventBinding(
+    string EventType,
+    MissionEventRecordMode RecordMode);
+```
+
+MVP-правило: action-based события пишутся только после успешного выполнения API action. Запрещенное действие не пишет event, потому что пользователь его фактически не совершил.
+
+Lifecycle events (`MissionAttemptCreated`, `MissionSubmitted`, `MissionReviewed`, `MissionResultsPublished`) можно писать напрямую из mission-сервисов, потому что они являются частью смены статуса attempt.
+
 ## MissionEventCreateArgs
 
 ```csharp
@@ -64,10 +109,10 @@ MissionAttemptId + EventType + EntityType + EntityId
 | --- | --- | --- |
 | `MissionAttemptCreated` | `RecordAsync` | admin назначил миссию |
 | `MissionAttemptSelected` | `RecordAsync` | пользователь выбрал attempt как активный |
-| `StartBoreholeViewed` | `RecordUniqueAsync` | пользователь открыл стартовую скважину |
-| `SeismicPurchased` | `RecordAsync` | пользователь заказал сейсмический профиль |
-| `ExplorationBoreholePurchased` | `RecordAsync` | пользователь создал одиночную разведочную скважину |
-| `ResearchPurchased` | `RecordAsync` | пользователь заказал исследование |
+| `StartBoreholeViewed` | `RecordUniqueAsync` | action-based: пользователь открыл стартовую скважину |
+| `SeismicPurchased` | `RecordAsync` | action-based: пользователь заказал сейсмический профиль |
+| `ExplorationBoreholePurchased` | `RecordAsync` | action-based: пользователь создал одиночную разведочную скважину |
+| `ResearchPurchased` | `RecordAsync` | action-based: пользователь заказал исследование |
 | `MissionFinalFormOpened` | `RecordUniqueAsync` | пользователь открыл финальную форму |
 | `MissionSubmitted` | `RecordAsync` | пользователь отправил ответы |
 | `MissionReviewed` | `RecordAsync` | проверка завершена |
