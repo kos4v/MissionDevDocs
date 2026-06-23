@@ -1,0 +1,1 @@
+добавить в swagger action policy
