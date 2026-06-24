@@ -26,19 +26,21 @@ Lifecycle actions миссии в MVP не фиксируем. В mission-сер
 
 ## MVP API сервиса
 
-Добавить сервис в mission/domain-services слой:
+Статус: базовый сервис добавлен в `OilCaseX.Domain.Services/Missions/MissionEventService.cs`.
+
+Сервис живет в mission/domain-services слое:
 
 ```csharp
-public interface IMissionEventService
+public sealed class MissionEventService
 {
-    Task RecordAsync(MissionEventCreateArgs args, CancellationToken cancellationToken = default);
-    Task RecordUniqueAsync(MissionEventCreateArgs args, CancellationToken cancellationToken = default);
+    Task<MissionEvent> RecordAsync(MissionEventCreateArgs args, CancellationToken cancellationToken = default);
+    Task<MissionEvent?> RecordUniqueAsync(MissionEventCreateArgs args, CancellationToken cancellationToken = default);
 }
 ```
 
 `RecordAsync` всегда создает новую запись.
 
-`RecordUniqueAsync` создает запись только если для текущего attempt еще нет события с тем же ключом:
+`RecordUniqueAsync` создает запись только если для текущего attempt еще нет события с тем же ключом, иначе возвращает `null`:
 
 ```text
 MissionAttemptId + ActionPolicyKey + EntityType + EntityId
@@ -63,7 +65,11 @@ public sealed class MissionEventCreateArgs
 
 Payload должен быть маленьким и audit-friendly. Большие ответы игрока хранятся не в событиях, а в отдельных submission-моделях.
 
+`MissionEvent.EventType` переименован в `MissionEvent.ActionPolicyKey`; миграция `RenameMissionEventTypeToActionPolicyKey` сохраняет существующие данные через `RenameColumn`.
+
 ## Автоматическая запись после ActionPolicy
+
+Статус: базовый `MissionEventActionFilter` добавлен в `OilCaseX.Api/Auth` и зарегистрирован глобально для MVC controllers.
 
 Для игровых действий не нужен отдельный event map вида `ActionPolicy -> EventType`.
 
@@ -111,23 +117,24 @@ OilCaseX.Api/Auth
 OilCaseX.Api/Filters
 ```
 
-Рабочее имя:
+Текущее имя:
 
 ```csharp
 public sealed class MissionEventActionFilter : IAsyncActionFilter
 ```
 
-Filter делает только action-based запись:
+Filter уже делает базовую action-based запись:
 
 - читает endpoint metadata и находит `ActionPolicyAttribute`;
 - берет action types из атрибута;
 - получает `ActionPolicyKey` через `ActionPolicyCatalog`;
 - определяет текущий `MissionRunId`;
 - находит активную `MissionAttempt` для этого `MissionRunId`;
-- применяет `MissionActionRecordOptions`;
-- вызывает `MissionEventService.RecordAsync` или `RecordUniqueAsync`.
+- вызывает `MissionEventService.RecordAsync`.
 
 Если action завершился ошибкой или вернул неуспешный HTTP result, событие не пишется.
+
+Ограничение текущего шага: filter пишет только API actions и пока не применяет `MissionActionRecordOptions`, поэтому `EntityType`, `EntityId`, payload и unique-режим будут добавлены отдельным слоем.
 
 Mission-сервисы пока не пишут `MissionEvent`. Actions вроде `MissionAttempt.Created`, `MissionAttempt.Submit`, `MissionAttempt.Review`, `MissionAttempt.PublishResults` остаются за пределами этого этапа.
 
@@ -211,11 +218,11 @@ Coverage по игровым actions перед `MissionEvent` выполнен.
 
 ## Acceptance criteria
 
-- `MissionEventService` зарегистрирован в DI.
-- `MissionEvent` хранит `ActionPolicyKey`, а не отдельный `EventType`.
-- `RecordUniqueAsync` не создает дубликаты для одного `MissionAttemptId + ActionPolicyKey + EntityType + EntityId`.
-- Action-based filter пишет события только после успешного action.
-- Отсутствие активной `MissionAttempt` не вызывает ошибку.
-- Ошибка записи action-based события логируется и не ломает обычный игровой action.
+- [x] `MissionEventService` зарегистрирован в DI.
+- [x] `MissionEvent` хранит `ActionPolicyKey`, а не отдельный `EventType`.
+- [x] `RecordUniqueAsync` не создает дубликаты для одного `MissionAttemptId + ActionPolicyKey + EntityType + EntityId`.
+- [x] Action-based filter пишет события только после успешного API action.
+- [x] Отсутствие активной `MissionAttempt` не вызывает ошибку.
+- [x] Ошибка записи action-based события логируется и не ломает обычный игровой action.
 - Mission-сервисы не пишут events в рамках этого этапа.
 - Для `GRR_2026` можно получить progress по первым задачам на базе action keys.
