@@ -10,7 +10,8 @@
 2. Система создаёт `MissionRun` из `Mission.MissionRunInitialConfigId`.
 3. Проставляет `MissionRun.OwnerSquadId` и `LithologicalModelId`.
 4. Создаёт `MissionAttempt` со статусом `InProgress`.
-5. Вызывает `InitTaskProgress` для каждой задачи, сохраняет `MissionAttemptTaskProgress`.
+
+Текущий код: `MissionAttemptService.CreateAttempt` создаёт `MissionRun` и `MissionAttempt`, но пока не создаёт `MissionAttemptTaskProgress` для задач миссии. Это следующий обязательный шаг перед полноценным расчётом прогресса.
 
 ## Lifecycle
 
@@ -31,3 +32,13 @@ InProgress → Submitted → Reviewed → ResultsPublished
 ## Policy после завершения
 
 После `Reviewed` / `ResultsPublished` — все изменения X запрещены, просмотр страниц остаётся доступным.
+
+## Пользовательский выбор attempt
+
+Пользователь видит назначенные ему попытки через:
+
+```text
+GET /Api/V1/MissionSelection/AvailableAttempts
+```
+
+Доступ определяется через `User.SquadId` и `MissionRun.OwnerSquadId`. После выбора mission run в JWT появляется `ActiveMissionRunId`.

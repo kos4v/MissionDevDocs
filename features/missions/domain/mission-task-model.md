@@ -1,4 +1,4 @@
-# Задачи, прогресс и ответы миссии
+# Задачи, прогресс, формы и ответы миссии
 
 ## MissionTask
 
@@ -16,7 +16,7 @@
 
 ## Task-абстракции в коде
 
-Каждая задача реализует `MissionTaskBase`:
+Каждая executable-задача реализует `ITask`. Базовая реализация — `MissionTaskBase`:
 
 ```text
 MissionTaskBase
@@ -32,6 +32,42 @@ MissionTaskBase
 
 `MissionTaskBootstrapService.Bootstrap()` — сидирует в каталог задачи из `IEnumerable<ITask>` при старте.
 
+Для задач с явным ответом игрока используется `ISubmittableTask` и `SubmittableTaskBase`:
+
+```text
+ISubmittableTask
+  GetForm(missionRunId)       → TaskForm
+  Submit(missionRunId, json)  → IDecision
+```
+
+`MissionTaskController` даёт единый API для таких задач:
+
+- `GET /Api/V1/MissionTask/{code}/Form`
+- `POST /Api/V1/MissionTask/{code}/Submit`
+
+## Универсальные формы
+
+`TaskForm` — backend-описание формы, которое frontend может отрисовать без отдельного экрана под каждую задачу.
+
+```text
+TaskForm
+  TaskCode
+  Title
+  Fields[]
+
+FormField
+  type     // JSON discriminator
+  key
+  prompt
+```
+
+Текущие типы полей:
+
+| Type | Класс | Смысл |
+| --- | --- | --- |
+| `singleChoice` | `SingleChoiceFormField` | выбор одного варианта |
+| `decimal` | `DecimalFormField` | ввод дробного значения |
+
 ## MissionAttemptTaskProgress
 
 Прогресс задачи в рамках попытки.
@@ -42,7 +78,7 @@ MissionTaskBase
 
 `ValueJson` хранит состояние расчёта (например, `{boreholesViewed: {1: true, 2: false}}`).
 
-## Реализованные задачи
+## Реализованные задачи в коде
 
 ### WellsViewed (WellsViewedTask)
 
@@ -52,8 +88,37 @@ MissionTaskBase
 - `Evaluate`: ищет `MissionEvent` с `ActionPolicyKey = "Boreholes.Research.View"` и `EntityType = "PurchasedBorehole"`, помечает просмотренные, `Score = MaxScore * completed / total`.
 - `BuildDecision` → `WellsViewedDecision(ViewedCount, TotalCount, IsPassed)`.
 
+### SeismicProgram (SeismicProgramTask)
+
+Задача «Программа сейсмики»:
+
+- критерий: минимум 2 профиля `SN` и минимум 2 профиля `WE`;
+- источник событий: `MissionEvent[Map.Seismic.Create]`;
+- доменная сущность: `PurchasedSeismic`;
+- направление профиля берётся из `PurchasedSeismic.Direction`;
+- решение: `SeismicProgramDecision(TotalOrdered, SnCount, WeCount, IsPassed)`.
+
+### NewBoreholeResearch (NewBoreholeResearchTask)
+
+Задача «ГИС новых скважин»:
+
+- критерий: пробурить минимум 2 новые скважины и просмотреть по ним ГИС;
+- события бурения: `MissionEvent[Boreholes.Create]`;
+- события просмотра: `MissionEvent[Boreholes.Research.View]`;
+- доменная сущность: `PurchasedBorehole`;
+- решение: `NewBoreholeResearchDecision(BoreholesBuilt, BoreholeWithGis, IsPassed)`.
+
+### WellClassification (WellClassificationTask)
+
+Submission-based задача «Классификация скважин»:
+
+- форма строится через `TaskForm` и `SingleChoiceFormField`;
+- варианты и эталонные ответы лежат в `MissionTask.EvaluationRuleJson`;
+- ответ игрока хранится как `WellClassificationProgressValue`;
+- решение: `WellClassificationDecision(Total, Correct, IsPassed)`.
+
 ## MissionSubmission
 
-Пользовательские ответы, которые нельзя восстановить из `Purchased*` и `MissionEvent`.
+`MissionSubmission` хранит версии пользовательских ответов миссии: `AnswerJson`, `Version`, `CreatedAtUtc`, `SubmittedAtUtc`, `IsSubmitted`.
 
-Для `GRR_2026`: классификация скважин, продуктивные интервалы, контур залежи, контакты, подсчётные параметры, запасы.
+В текущей реализации `WellClassificationTask.Submit` пишет ответ сразу в `MissionAttemptTaskProgress.ValueJson`. `MissionSubmission` остаётся сущностью для более широкого сценария финальной отправки/версирования ответов миссии.

@@ -25,6 +25,18 @@
 
 Ограничения: один `MissionRun` — один `MissionAttempt`; обычная песочница может не иметь attempt.
 
+## MissionTask и executable task
+
+`MissionTask` — запись каталога задач в БД. Она хранит метаданные, `Kind`, `EvaluationRuleJson`, `MaxScore` и `IsRequired`.
+
+Исполняемая логика задачи живёт в C#-классах `ITask`:
+
+- `MissionTaskBase` — action-based задачи, которые пересчитываются по `MissionEvent`;
+- `SubmittableTaskBase` — задачи с явной отправкой ответа через форму;
+- `MissionTaskBootstrapService` — сидирует зарегистрированные `ITask` в каталог при старте приложения.
+
+Текущие executable-задачи: `WellsViewed`, `SeismicProgram`, `NewBoreholeResearch`, `WellClassification`.
+
 ## Enums
 
 **`EnumMissionAttemptStatus`:** `InProgress`, `Submitted`, `Reviewed`, `ResultsPublished`, `Cancelled`, `Blocked`.

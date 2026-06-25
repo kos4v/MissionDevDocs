@@ -22,7 +22,7 @@
 
 - `GetCurrent(missionRunId) → MissionAttempt?` — возвращает `null` для обычной песочницы.
 - `RequireCurrent(missionRunId)` — бросает, если attempt отсутствует.
-- `CreateAttempt(args)` — создаёт `MissionRun` + `MissionAttempt`, инициализирует прогресс задач.
+- `CreateAttempt(args)` — создаёт `MissionRun` + `MissionAttempt`. Инициализация прогресса задач ещё не подключена.
 
 ## Прогресс задач
 
@@ -34,6 +34,16 @@
 | --- | --- |
 | `WellsViewed` | `MissionEvent[Boreholes.Research.View]` + `PurchasedBorehole` |
 | `SeismicProgram` | `PurchasedSeismic` + `MissionEvent[Map.Seismic.Create]` |
-| `ExplorationDrilling` | `PurchasedBorehole` (новые) |
-| `ResearchProgram` | `PurchasedLogName`, керн, ГДИ |
-| `PreliminaryReserves` | `MissionSubmission.AnswerJson` |
+| `NewBoreholeResearch` | `MissionEvent[Boreholes.Create]` + `MissionEvent[Boreholes.Research.View]` |
+| `WellClassification` | `TaskForm` + `Submit(answerJson)` |
+
+## API задач
+
+Submission-based задачи используют общий endpoint:
+
+```text
+GET  /Api/V1/MissionTask/{code}/Form
+POST /Api/V1/MissionTask/{code}/Submit
+```
+
+`Submit` размечен `ActionPolicy.Mission.Tasks.Submit`.

@@ -8,26 +8,30 @@
 
 ## Где мы сейчас
 
-Скелет миссий стоит на постоянной БД:
+Скелет миссий стоит на постоянной БД и частично подключён к API:
 
 - доменные сущности: `Mission`, `MissionAttempt`, `MissionTask`, `MissionTaskAssignment`, `MissionTaskMetric`, `MissionAttemptTaskProgress`, `MissionSubmission`, `MissionEvent`;
 - `MissionTaskCriterion` **удалён** — поля влиты в `MissionTask`;
-- `GRR_2026` живёт в БД как обычная миссия (bootstrap удалён);
 - `ActionPolicy`: каталог ключей, `ActionPolicySnapshotBuilder`, `UiPolicyService`;
 - `MissionEventActionFilter` пишет `MissionEvent` для успешных API actions с `[ActionPolicy]`;
 - `EntityActionContext` через `Ok<TEntity>(value, entityId)` — явный способ передать `EntityType/EntityId` в фильтр;
-- **`WellsViewedTask`** реализована: `MissionTaskBase` → `WellsViewedTask`, `MissionTaskBootstrapService`.
+- `MissionTaskBootstrapService` сидирует executable-задачи в каталог при старте;
+- реализованы task-классы: `WellsViewedTask`, `SeismicProgramTask`, `NewBoreholeResearchTask`, `WellClassificationTask`;
+- для задач есть `MissionTaskController`: `GET /Api/V1/MissionTask`, `GET {code}/Form`, `POST {code}/Submit`;
+- для ручной проверки прогресса есть `POST /Api/V1/MissionTask/Recalculate` и `POST /Api/V1/MissionTask/{code}/Recalculate`;
+- `MissionAttemptService.CreateAttempt` создаёт `MissionRun` + `MissionAttempt` для `Squad`.
 
 ---
 
 ## В работе
 
-Цель: довести запись событий и расчёт прогресса до рабочего состояния для `WellsViewed`.
+Цель: связать уже реализованные task-классы с lifecycle attempt и записью событий.
 
-- [ ] Добавить `Ok<PurchasedBorehole>(result, boreholeId)` в endpoint `LithologicalData/BoreholeLog/{boreholeId}` — чтобы `EntityId` писался в `MissionEvent`
-- [ ] Вызывать `InitTaskProgress` из `MissionAttemptService.CreateAttempt` (сохранять возвращённый `MissionAttemptTaskProgress`)
-- [ ] Вызывать `Decide(missionRunId)` из `MissionEventActionFilter` при `ActionPolicyKey == "Boreholes.Research.View"`
-- [ ] Пометить `Boreholes.Research.View` как `Entity<PurchasedBorehole>()` в `ActionPolicyCatalog`
+- [ ] Вызывать `InitTaskProgress` из `MissionAttemptService.CreateAttempt` для задач, включённых в миссию
+- [ ] Решить постоянную точку вызова пересчёта после записи `MissionEvent`; сейчас доступен ручной `Recalculate`
+- [ ] Пометить `Boreholes.Research.View` как entity-action и вернуть `Ok<PurchasedBorehole>(..., boreholeId)` в endpoints просмотра скважины
+- [ ] Вернуть `Ok<PurchasedSeismic>(..., purchasedSeismicId)` в endpoint покупки сейсмики
+- [ ] Проверить `Map.Seismic.Create` delete endpoint: это удаление, но сейчас размечено тем же action key, что создание
 - [ ] `GET /Api/V1/Missions/Current/Progress` — эндпоинт прогресса
 
 ---
@@ -35,7 +39,7 @@
 ## Следующая итерация
 
 - [ ] Lifecycle-команды attempt: `Submit`, `Review`, `PublishResults`
-- [ ] Финальная форма ГРР: `GET /Form`, `PUT /Form/Draft`, `POST /Submit`
+- [ ] Финальная форма ГРР: решить, остаётся ли `MissionSubmission` как агрегатная отправка или достаточно task-level `Submit`
 - [ ] Редактор задач/метрик миссии в админке
 
 ---
@@ -45,6 +49,7 @@
 - **Стартовые скважины** — все `PurchasedBorehole` прохождения на момент `InitTaskProgress`. Флага «стартовости» нет, набор фиксируется в `ValueJson`.
 - **Канонический сигнал просмотра скважины** — `ActionPolicyKey = "Boreholes.Research.View"` + `EntityType = "PurchasedBorehole"` + endpoint `BoreholeLog/{boreholeId}`.
 - **Дедупликация просмотров** — через `DISTINCT EntityId` в `Evaluate`, не через `RecordUniqueAsync`.
+- **Submission-based задачи** — через `ISubmittableTask`, универсальный `TaskForm`, общий `MissionTaskController`.
 - **EU/WFU стартовые** — `0` в конфиге, берутся из стартовых ОО.
 - **Стартовые ОО** — можно демонтировать (не read-only).
 - **ResultVisibilityMode GRR_2026** — `AfterManualPublish`.
