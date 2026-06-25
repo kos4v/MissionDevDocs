@@ -2,7 +2,9 @@
 
 ## После MVP
 
-- Вынести `MissionPolicyDefinitions` из hardcoded-каталога в нормальную конфигурацию через админку.
-- Добавить хранение mission policy definitions в БД: код миссии, связи с `ActionPolicies`, режимы доступности и audit изменений.
-- Обновить сборку `ActionPolicySnapshot`, чтобы она читала mission restrictions из БД, а hardcoded definitions остались только bootstrap/default fallback.
-- Уточнить audit-события переходов `MissionAttempt` и формат payload для `MissionReviewed` / `MissionResultsPublished`.
+- Референсные значения ГДМ в БД + админка (контур, контакты OWC/GOC, запасы OOIP/OGIP, классификация стартовых скважин).
+- Убрать legacy `PolicyDefinitions`, когда миссии полностью живут в БД.
+- Audit изменений `PolicySet` и защита от удаления используемых наборов.
+- Lifecycle events для переходов `MissionAttempt` (`Submit`, `Review`, `PublishResults`, `Cancel`, `Block`).
+- Миграция БД: `MergeMissionTaskCriterionIntoTask` (применить когда сервер доступен).
+- Целевые сущности: `MissionQuestion`, `MissionAnswerDraft`, `MissionReferenceModel`, `MissionEvaluationResult`, `MissionTaskResult`.
