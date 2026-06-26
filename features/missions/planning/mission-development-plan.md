@@ -19,6 +19,7 @@
 - реализованы task-классы: `WellsViewedTask`, `SeismicProgramTask`, `NewBoreholeResearchTask`, `WellClassificationTask`;
 - для задач есть `MissionTaskController`: `GET /Api/V1/MissionTask`, `GET {code}/Form`, `POST {code}/Submit`;
 - для ручной проверки прогресса есть `POST /Api/V1/MissionTask/Recalculate` и `POST /Api/V1/MissionTask/{code}/Recalculate`;
+- в админке можно управлять составом задач миссии: добавить задачу из пула, изменить балл/порядок/обязательность, удалить задачу;
 - `MissionAttemptService.CreateAttempt` создаёт `MissionRun` + `MissionAttempt` для `Squad`.
 
 ---
@@ -40,7 +41,7 @@
 
 - [ ] Lifecycle-команды attempt: `Submit`, `Review`, `PublishResults`
 - [ ] Финальная форма ГРР: решить, остаётся ли `MissionSubmission` как агрегатная отправка или достаточно task-level `Submit`
-- [ ] Редактор задач/метрик миссии в админке
+- [ ] Редактор эталонных правил задач (`EvaluationRuleJson`) и метрик миссии в админке
 
 ---
 
