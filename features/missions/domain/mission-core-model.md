@@ -7,15 +7,16 @@
 - код, название, описание, флаг публикации;
 - ссылка на `MissionRunInitialConfig` и `LithologicalModelId`;
 - режим публикации результатов (`EnumMissionResultVisibilityMode`);
-- состав задач (`MissionTaskAssignment[]`);
+- состав задач (`MissionTaskAssignment[]`) с группами, порядком и миссионными баллами;
 - `PolicySet` с ограничениями действий.
 
-## Старт миссии
+## Назначение миссии
 
-1. Найти опубликованную `Mission`.
-2. Создать `MissionRun` из `Mission.MissionRunInitialConfigId`.
-3. Создать `MissionAttempt` для пары `Mission + MissionRun`.
-4. Вернуть пользователю новый `MissionRun`.
+1. Админ выбирает опубликованную `Mission` и `Squad`.
+2. `MissionAttemptService.CreateAttempt` создаёт отдельный `MissionRun` из `Mission.MissionRunInitialConfigId`.
+3. `MissionRun.OwnerSquadId` получает выбранную команду.
+4. Создаётся `MissionAttempt` со статусом `InProgress`.
+5. Все пользователи `Squad` видят attempt через `MissionSelection`.
 
 ## MissionAttempt
 
@@ -25,9 +26,13 @@
 
 Ограничения: один `MissionRun` — один `MissionAttempt`; обычная песочница может не иметь attempt.
 
+Прогресс задач сейчас создаётся лениво при чтении списка задач, submit или ручном recalculate.
+
 ## MissionTask и executable task
 
-`MissionTask` — запись каталога задач в БД. Она хранит метаданные, `Kind`, `EvaluationRuleJson`, `MaxScore` и `IsRequired`.
+`MissionTask` — запись каталога задач в БД. Она хранит метаданные, `Kind`, `EvaluationRuleJson`, `MaxScore`, `IsRequired` и связи с тегами.
+
+`MissionTaskAssignment` — включение задачи в конкретную миссию: `MissionId`, `MissionTaskId`, `GroupName`, `MaxScore`, `SortOrder`, `IsRequired`. Пара `MissionId + MissionTaskId` уникальна.
 
 Исполняемая логика задачи живёт в C#-классах `ITask`:
 
@@ -35,11 +40,11 @@
 - `SubmittableTaskBase` — задачи с явной отправкой ответа через форму;
 - `MissionTaskBootstrapService` — сидирует зарегистрированные `ITask` в каталог при старте приложения.
 
-Текущие executable-задачи: `WellsViewed`, `SeismicProgram`, `NewBoreholeResearch`, `WellClassification`.
+Текущие executable-задачи: `MapViewed`, `SeismicOrdered`, `BoreholeDrilled`, `ResearchOrdered`, `ProductionBoreholeBuilt`, `FacilityBuilt`, `PipelineBuilt`, `CostsViewed`, `TurnCompleted`, `MissionProgressChecked`, `WellsViewed`, `SeismicProgram`, `NewBoreholeResearch`, `WellClassification`.
 
 ## Enums
 
-**`EnumMissionAttemptStatus`:** `InProgress`, `Submitted`, `Reviewed`, `ResultsPublished`, `Cancelled`, `Blocked`.
+**`EnumMissionAttemptStatus`:** `NotStarted = 1`, `InProgress = 2`, `Submitted = 3`, `Reviewed = 4`, `ResultsPublished = 5`, `Cancelled = 6`, `Blocked = 7`.
 
 **`EnumMissionResultVisibilityMode`:** `Immediate`, `AfterAutoCheck`, `AfterExpertReview`, `AfterManualPublish`.
 

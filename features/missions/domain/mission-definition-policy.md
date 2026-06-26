@@ -22,11 +22,13 @@
 
 - `GetCurrent(missionRunId) → MissionAttempt?` — возвращает `null` для обычной песочницы.
 - `RequireCurrent(missionRunId)` — бросает, если attempt отсутствует.
-- `CreateAttempt(args)` — создаёт `MissionRun` + `MissionAttempt`. Инициализация прогресса задач ещё не подключена.
+- `CreateAttempt(args)` — создаёт отдельный `MissionRun` + `MissionAttempt` для выбранного `Squad`.
 
 ## Прогресс задач
 
 Прогресс пересчитывается через `ITask.Decide(missionRunId)` и сохраняется в `MissionAttemptTaskProgress`.
+
+Инициализация прогресса ленивой стратегией находится в `MissionTaskProgressService.EnsureTaskProgress`: запись создаётся при списке задач, submit или ручном recalculate.
 
 Источники данных по задачам `GRR_2026`:
 
@@ -42,8 +44,15 @@
 Submission-based задачи используют общий endpoint:
 
 ```text
+GET  /Api/V1/MissionTask
+GET  /Api/V1/MissionTask/Progress
 GET  /Api/V1/MissionTask/{code}/Form
 POST /Api/V1/MissionTask/{code}/Submit
+POST /Api/V1/MissionTask/Recalculate
+POST /Api/V1/MissionTask/{code}/Recalculate
 ```
 
-`Submit` размечен `ActionPolicy.Mission.Tasks.Submit`.
+Policy-разметка:
+
+- `Mission.Progress.View` — список, агрегированный прогресс и ручной пересчёт;
+- `Mission.Tasks.Submit` — отправка ответа по любой submission-based задаче.

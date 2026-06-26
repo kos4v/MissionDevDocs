@@ -2,13 +2,28 @@
 
 ## MissionTask
 
-Задача из пула. Поля: `Id`, `Code`, `Title`, `Description`, `Kind` (`EnumMissionTaskKind`), `EvaluationRuleJson`, `MaxScore`, `IsRequired`.
+Задача из общего пула. Поля: `Id`, `Code`, `Title`, `Description`, `Kind` (`EnumMissionTaskKind`), `EvaluationRuleJson`, `MaxScore`, `IsRequired`.
 
 `Kind`: `ActionBased` | `SubmissionBased` | `Mixed`.
 
+Задача может иметь теги через `MissionTaskTagLink`.
+
 ## MissionTaskAssignment
 
-Включение задачи в конкретную миссию с миссионными параметрами: `MaxScore`, `SortOrder`, `IsRequired`.
+Включение задачи в конкретную миссию с миссионными параметрами: `MissionId`, `MissionTaskId`, `GroupName`, `MaxScore`, `SortOrder`, `IsRequired`.
+
+Ограничения:
+
+- задача в одной миссии уникальна: `MissionId + MissionTaskId`;
+- `GroupName` — название группы задач на странице прогресса. Значение по умолчанию: `Этап 1`.
+
+## MissionTaskTag
+
+Тег задачи для фильтрации и смысловой группировки каталога.
+
+Поля: `Id`, `Code`, `Title`.
+
+Связь с задачами: `MissionTaskTagLink(MissionTaskId, MissionTaskTagId)`, уникальная пара.
 
 ## MissionTaskMetric
 
@@ -32,6 +47,12 @@ MissionTaskBase
 
 `MissionTaskBootstrapService.Bootstrap()` — сидирует в каталог задачи из `IEnumerable<ITask>` при старте.
 
+Дополнительные базовые классы:
+
+- `MissionEventTaskBase` — задача закрывается фактом одного `MissionEvent`;
+- `MissionEntityCountTaskBase` — задача закрывается количеством уникальных `EntityId` в событиях;
+- `SubmittableTaskBase` — задача принимает строгий JSON-ответ пользователя.
+
 Для задач с явным ответом игрока используется `ISubmittableTask` и `SubmittableTaskBase`:
 
 ```text
@@ -42,8 +63,12 @@ ISubmittableTask
 
 `MissionTaskController` даёт единый API для таких задач:
 
+- `GET /Api/V1/MissionTask`
+- `GET /Api/V1/MissionTask/Progress`
 - `GET /Api/V1/MissionTask/{code}/Form`
 - `POST /Api/V1/MissionTask/{code}/Submit`
+- `POST /Api/V1/MissionTask/Recalculate`
+- `POST /Api/V1/MissionTask/{code}/Recalculate`
 
 ## Универсальные формы
 
@@ -68,6 +93,16 @@ FormField
 | `singleChoice` | `SingleChoiceFormField` | выбор одного варианта |
 | `decimal` | `DecimalFormField` | ввод дробного значения |
 
+Submit отправляет строгий JSON, который ожидает конкретная task-модель. Например `WellClassification` ждёт:
+
+```json
+{
+  "answers": {
+    "1": "Нефтяная"
+  }
+}
+```
+
 ## MissionAttemptTaskProgress
 
 Прогресс задачи в рамках попытки.
@@ -79,6 +114,23 @@ FormField
 `ValueJson` хранит состояние расчёта (например, `{boreholesViewed: {1: true, 2: false}}`).
 
 ## Реализованные задачи в коде
+
+### DEMO-задачи
+
+Учебные action-based задачи:
+
+| Code | База | Сигнал |
+| --- | --- | --- |
+| `MapViewed` | `MissionEventTaskBase` | `Map.View` |
+| `SeismicOrdered` | `MissionEntityCountTaskBase` | `Map.Seismic.Create` |
+| `BoreholeDrilled` | `MissionEntityCountTaskBase` | `Boreholes.Create` |
+| `ResearchOrdered` | `MissionEntityCountTaskBase` | `Boreholes.Research.Purchase` |
+| `ProductionBoreholeBuilt` | `MissionEntityCountTaskBase` | `Boreholes.Create` |
+| `FacilityBuilt` | `MissionEventTaskBase` | `Map.OOA.Create` |
+| `PipelineBuilt` | `MissionEventTaskBase` | `Map.Network.CreatePipe` |
+| `CostsViewed` | `MissionEventTaskBase` | `Economy.Costs` |
+| `TurnCompleted` | `MissionEventTaskBase` | `MissionRun.CompleteMove` |
+| `MissionProgressChecked` | `MissionEventTaskBase` | `Mission.Progress.View` |
 
 ### WellsViewed (WellsViewedTask)
 

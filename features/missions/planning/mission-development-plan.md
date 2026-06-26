@@ -1,75 +1,81 @@
 # План разработки фичи "Миссии"
 
-Живой план: только текущий статус и следующее. Спецификации — в `domain/*`.
-
-> 🟡 **kos4v** — маркер "нужно решение от тебя".
+Живой план на 2026-06-26. Подробная сводка для возвращения после паузы: [mission-summary-after-vacation.md](../mission-summary-after-vacation.md).
 
 ---
 
 ## Где мы сейчас
 
-Скелет миссий стоит на постоянной БД и частично подключён к API:
+Фундамент миссий уже реализован в X:
 
-- доменные сущности: `Mission`, `MissionAttempt`, `MissionTask`, `MissionTaskAssignment`, `MissionTaskMetric`, `MissionAttemptTaskProgress`, `MissionSubmission`, `MissionEvent`;
-- `MissionTaskCriterion` **удалён** — поля влиты в `MissionTask`;
-- `ActionPolicy`: каталог ключей, `ActionPolicySnapshotBuilder`, `UiPolicyService`;
-- `MissionEventActionFilter` пишет `MissionEvent` для успешных API actions с `[ActionPolicy]`;
-- `EntityActionContext` через `Ok<TEntity>(value, entityId)` — явный способ передать `EntityType/EntityId` в фильтр;
-- `MissionTaskBootstrapService` сидирует executable-задачи в каталог при старте;
-- реализованы task-классы: `WellsViewedTask`, `SeismicProgramTask`, `NewBoreholeResearchTask`, `WellClassificationTask`;
-- для задач есть `MissionTaskController`: `GET /Api/V1/MissionTask`, `GET /Api/V1/MissionTask/Progress`, `GET {code}/Form`, `POST {code}/Submit`;
-- для ручной проверки прогресса есть `POST /Api/V1/MissionTask/Recalculate` и `POST /Api/V1/MissionTask/{code}/Recalculate`;
-- в админке можно управлять составом задач миссии: добавить задачу из пула, изменить балл/порядок/обязательность, удалить задачу;
-- во фронте таб `Задачи` показывает прогресс active attempt, формы задач, submit и ручной пересчёт;
-- `MissionAttemptService.CreateAttempt` создаёт `MissionRun` + `MissionAttempt` для `Squad`.
+- `Squad` владеет `MissionRun`; пользователи получают доступ к попыткам через принадлежность к `Squad`.
+- `MissionAttemptService.CreateAttempt` назначает опубликованную миссию команде, создаёт отдельный `MissionRun` и `MissionAttempt`.
+- `MissionSelectionController` отдаёт доступные пользователю attempts.
+- `MissionTaskProgressService` отдаёт список задач, агрегированный прогресс, формы, submit и ручной recalculate.
+- `MissionTaskBootstrapService` сидирует зарегистрированные `ITask` в каталог.
+- `MissionEventActionFilter` пишет `MissionEvent` по успешным API actions с `[ActionPolicy]`.
+- Задачи миссии группируются через `MissionTaskAssignment.GroupName`.
+- Задачи имеют теги через `MissionTaskTag` / `MissionTaskTagLink`.
+- В админке есть управление миссиями, tasks assignments, тегами задач, attempts и squads.
+- Во фронте есть выбор миссии и вкладка `Задачи` с группами, тегами, формами, submit и recalculate.
+- Для новой витрины миссий есть mock endpoints `Views/Browser/Missions/Showcase`.
 
----
+## Реализованные task-классы
 
-## В работе
+DEMO:
 
-Цель: связать уже реализованные task-классы с lifecycle attempt и записью событий.
+- `MapViewedTask`
+- `SeismicOrderedTask`
+- `BoreholeDrilledTask`
+- `ResearchOrderedTask`
+- `ProductionBoreholeBuiltTask`
+- `FacilityBuiltTask`
+- `PipelineBuiltTask`
+- `CostsViewedTask`
+- `TurnCompletedTask`
+- `MissionProgressCheckedTask`
 
-- [ ] Вызывать `InitTaskProgress` из `MissionAttemptService.CreateAttempt` для задач, включённых в миссию
-- [ ] Решить постоянную точку вызова пересчёта после записи `MissionEvent`; сейчас доступен ручной `Recalculate`
-- [ ] Пометить `Boreholes.Research.View` как entity-action и вернуть `Ok<PurchasedBorehole>(..., boreholeId)` в endpoints просмотра скважины
-- [ ] Вернуть `Ok<PurchasedSeismic>(..., purchasedSeismicId)` в endpoint покупки сейсмики
-- [ ] Проверить `Map.Seismic.Create` delete endpoint: это удаление, но сейчас размечено тем же action key, что создание
-- [ ] Подключить отдельные UI policy keys к элементам страницы прогресса миссии
+GRR / базовые аналитические:
 
----
+- `WellsViewedTask`
+- `SeismicProgramTask`
+- `NewBoreholeResearchTask`
+- `WellClassificationTask`
+
+## В работе дальше
+
+Цель ближайшей итерации: пройти DEMO end-to-end на реальной БД и снять главные разрывы событий.
+
+1. Дочинить entity context для action-based задач:
+   - `Map.Seismic.Create` должен вернуть entity context для `PurchasedSeismic`;
+   - `Boreholes.Research.View` должен дать `EntityType = PurchasedBorehole` и `EntityId = boreholeId`.
+2. Решить постоянную точку автоматического пересчёта после записи `MissionEvent`. Сейчас есть ручной `Recalculate`.
+3. Создать `MissionRunInitialConfig` для DEMO.
+4. Засидировать `Mission` с кодом `DEMO`, назначить 10 задач, группы и теги.
+5. Создать `PolicySet` для DEMO.
+6. Назначить DEMO тестовой `Squad` через админку и пройти пользовательский сценарий во Front.
 
 ## Следующая итерация
 
-- [ ] Lifecycle-команды attempt: `Submit`, `Review`, `PublishResults`
-- [ ] Финальная форма ГРР: решить, остаётся ли `MissionSubmission` как агрегатная отправка или достаточно task-level `Submit`
-- [ ] Редактор эталонных правил задач (`EvaluationRuleJson`) и метрик миссии в админке
-
----
-
-## Принятые решения
-
-- **Стартовые скважины** — все `PurchasedBorehole` прохождения на момент `InitTaskProgress`. Флага «стартовости» нет, набор фиксируется в `ValueJson`.
-- **Канонический сигнал просмотра скважины** — `ActionPolicyKey = "Boreholes.Research.View"` + `EntityType = "PurchasedBorehole"` + endpoint `BoreholeLog/{boreholeId}`.
-- **Дедупликация просмотров** — через `DISTINCT EntityId` в `Evaluate`, не через `RecordUniqueAsync`.
-- **Submission-based задачи** — через `ISubmittableTask`, универсальный `TaskForm`, общий `MissionTaskController`.
-- **EU/WFU стартовые** — `0` в конфиге, берутся из стартовых ОО.
-- **Стартовые ОО** — можно демонтировать (не read-only).
-- **ResultVisibilityMode GRR_2026** — `AfterManualPublish`.
-- **Эталонные значения ГДМ** — на MVP мок; реальные — в бэклоге.
-
----
+1. Lifecycle-команды attempt: `Submit`, `Review`, `PublishResults`, `Cancel`, `Block`.
+2. Backend-policy для read-only статусов `Submitted`, `Reviewed`, `ResultsPublished`.
+3. Подключить UI policy states к отдельным элементам страницы прогресса и витрины.
+4. Засидировать GRR mission на `GRR_2026`, назначить задачи и PolicySet.
+5. Проверить GRR на реальных данных: `WellsViewed`, `SeismicProgram`, `NewBoreholeResearch`, `WellClassification`.
 
 ## Бэклог
 
-- Референсные значения ГДМ в БД + админка (контур, контакты, запасы, классификация)
-- Убрать legacy `PolicyDefinitions`
-- Audit изменений `PolicySet`
-- Lifecycle events для переходов `MissionAttempt`
-- Миграция БД для текущих изменений домена (когда сервер доступен)
+- Эталонная ГДМ в БД + админка: контур, контакты, запасы, классификация скважин, интервалы.
+- Редактор `EvaluationRuleJson` и метрик миссии в админке.
+- Новые поля форм: `multiChoice`, `text`, табличный репитер, `contour`.
+- Экран итогов, автосравнение с эталоном и решение комиссии.
+- Audit изменений `PolicySet` и защита от удаления используемых наборов.
+- Убрать legacy `PolicyDefinitions`, когда миссии полностью живут в БД.
 
 ## Риски
 
 | Код | Риск | План |
 | --- | --- | --- |
-| RISK-001 | Нет инструмента «испытание интервала» | MVP — ГДИ или прокси через Perforation/Intervention |
-| RISK-003 | Несколько миссий на команду затрагивают JWT | Отложено после стабилизации ГРР-MVP |
+| RISK-001 | Нет инструмента «испытание интервала» для GRR | MVP — ГДИ или прокси через Perforation/Intervention |
+| RISK-002 | Эталонная ГДМ не готова | Сначала мок/сид, потом БД+админка |
+| RISK-003 | `MissionEvent` без `EntityId` ломает count-задачи | Довести entity context перед полной проверкой DEMO/GRR |

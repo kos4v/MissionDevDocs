@@ -11,18 +11,21 @@
 3. Проставляет `MissionRun.OwnerSquadId` и `LithologicalModelId`.
 4. Создаёт `MissionAttempt` со статусом `InProgress`.
 
-Текущий код: `MissionAttemptService.CreateAttempt` создаёт `MissionRun` и `MissionAttempt`, но пока не создаёт `MissionAttemptTaskProgress` для задач миссии. Это следующий обязательный шаг перед полноценным расчётом прогресса.
+Текущий код: `MissionAttemptService.CreateAttempt` создаёт `MissionRun` и `MissionAttempt`.
+
+`MissionAttemptTaskProgress` создаётся лениво в `MissionTaskProgressService`, когда пользователь открывает список задач, отправляет форму или запускает ручной пересчёт.
 
 ## Lifecycle
 
 ```text
-InProgress → Submitted → Reviewed → ResultsPublished
+NotStarted → InProgress → Submitted → Reviewed → ResultsPublished
 ```
 
 Терминальные: `Cancelled`, `Blocked`.
 
 | Статус | Смысл |
 | --- | --- |
+| `NotStarted` | попытка ещё не начата; используется в витрине и сводках |
 | `InProgress` | пользователь выполняет миссию |
 | `Submitted` | ответы отправлены |
 | `Reviewed` | проверка завершена |
@@ -31,7 +34,9 @@ InProgress → Submitted → Reviewed → ResultsPublished
 
 ## Policy после завершения
 
-После `Reviewed` / `ResultsPublished` — все изменения X запрещены, просмотр страниц остаётся доступным.
+После `Submitted` / `Reviewed` / `ResultsPublished` — изменения X должны быть запрещены, просмотр страниц остаётся доступным.
+
+Пока lifecycle-команды и блокировки статусов не реализованы полностью: фронтовая страница прогресса уже делает формы read-only для `Submitted`, `Reviewed`, `ResultsPublished`, но backend policy для всех мутаций ещё нужно довести.
 
 ## Пользовательский выбор attempt
 

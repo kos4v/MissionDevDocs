@@ -30,6 +30,8 @@
 - `Mission` — сценарий: задачи, конфиг, policy.
 - `MissionTask` — задача из пула.
 - `MissionTaskAssignment` — включение задачи в миссию.
+- `MissionTaskTag` — тег задачи из пула.
+- `MissionTaskTagLink` — связь задачи и тега.
 - `MissionTaskMetric` — фактическая метрика задачи.
 - `MissionAttempt` — конкретное прохождение миссии поверх `MissionRun`.
 - `MissionAttemptTaskProgress` — прогресс задачи для прохождения.

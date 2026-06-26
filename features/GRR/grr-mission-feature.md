@@ -54,8 +54,8 @@
 
 Эти пункты — общие для миссий, но блокируют ГРР. Часть уже «в работе» в [плане миссий](../missions/planning/mission-development-plan.md).
 
-1. **`InitTaskProgress` из `CreateAttempt`** — при назначении ГРР создать прогресс по всем включённым задачам. *(в работе)*
-2. **Точка пересчёта после `MissionEvent`** — сейчас только ручной `Recalculate`; нужен автоматический триггер. *(в работе)*
+1. **Entity context для событий** — `Boreholes.Research.View` и `Map.Seismic.Create` должны писать `EntityType/EntityId`, иначе count-задачи не считают объекты корректно. *(в работе)*
+2. **Точка пересчёта после `MissionEvent`** — сейчас progress создаётся лениво, а пересчёт запускается вручную через `Recalculate`; нужен автоматический триггер. *(в работе)*
 3. **Lifecycle attempt**: команды `Submit` → `Review` → `PublishResults`; после `Reviewed`/`ResultsPublished` все мутации запрещены policy. *(следующая итерация)*
 4. **Эталонная ГДМ**: слой референсных значений (классификация скважин, интервалы, флюиды, полигоны зон, контакты, подсчётные параметры, запасы) — см. [Блок 7.1 спеки](../../missions/geological_exploration/mission.md#71-эталонная-модель--что-хранить). На MVP — мок, затем БД+админка.
 5. **Новые типы полей формы**: `multiChoice`, `text`, табличный репитер (по скважинам), `contour` (полигон/выбор варианта).
@@ -80,12 +80,12 @@
 
 ### Фаза 0 — Связать фундамент (разблокировать прогресс)
 
-1. `InitTaskProgress` из `MissionAttemptService.CreateAttempt`.
+1. Довести entity context для `Boreholes.Research.View` и `Map.Seismic.Create`.
 2. Автопересчёт `Decide` после записи `MissionEvent` (или явный hook в конце action-pipeline).
 3. Засидить стартовые разведочные скважины в `GRR_2026` со статусом «Ликвидировано» (read-only-просмотр).
 4. Создать `PolicySet` ГРР и привязать к `Mission`.
 
-**Критерий фазы:** назначение ГРР команде создаёт attempt с прогрессом всех задач; уже реализованные 4 задачи переходят `NotStarted → Passed` по действиям.
+**Критерий фазы:** назначение ГРР команде создаёт attempt; страница прогресса лениво создаёт progress по задачам; уже реализованные 4 задачи переходят `NotStarted → Passed` по действиям и submit.
 
 ### Фаза 1 — Достроить задачи 1–2 (автопроверка тип 2/2а)
 
@@ -163,4 +163,4 @@
 - [mission-task-model.md](../missions/domain/mission-task-model.md) — модель задач, формы, прогресс.
 - [mission-attempt-lifecycle.md](../missions/domain/mission-attempt-lifecycle.md) — lifecycle attempt.
 - [demo-mission-feature.md](../DEMO/demo-mission-feature.md) — фича DEMO (образец оформления).
-- [policy-index.md](../policy/policy-index.md) — слой policy и PolicySet.
+- [policy-index.md](../../complete/policy/policy-index.md) — слой policy и PolicySet.

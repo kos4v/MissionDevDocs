@@ -4,5 +4,8 @@
 - Убрать legacy `PolicyDefinitions`, когда миссии полностью живут в БД.
 - Audit изменений `PolicySet` и защита от удаления используемых наборов.
 - Lifecycle events для переходов `MissionAttempt` (`Submit`, `Review`, `PublishResults`, `Cancel`, `Block`).
-- Миграция БД: `MergeMissionTaskCriterionIntoTask` (применить когда сервер доступен).
+- DEMO seed: `MissionRunInitialConfig`, `Mission`, task assignments, groups, tags, `PolicySet`.
+- GRR seed: `Mission`, task assignments, groups, tags, `PolicySet` на `GRR_2026`.
+- Entity context для mission events: `Map.Seismic.Create`, `Boreholes.Research.View`, остальные count-based действия.
+- Автопересчёт задач после записи `MissionEvent`.
 - Целевые сущности: `MissionQuestion`, `MissionAnswerDraft`, `MissionReferenceModel`, `MissionEvaluationResult`, `MissionTaskResult`.

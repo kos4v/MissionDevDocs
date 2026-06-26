@@ -27,8 +27,9 @@
 5. Пользователь видит:
    - общий статус attempt;
    - суммарный прогресс;
-   - список задач;
+   - список задач, сгруппированный по `groupName`;
    - статус, баллы и описание каждой задачи;
+   - теги задачи;
    - доступные формы для задач, требующих ответа.
 6. Пользователь заполняет форму задачи и отправляет ответ.
 7. Front обновляет прогресс задачи.
@@ -56,6 +57,8 @@
 - `title`;
 - `description`;
 - `kind`;
+- `groupName`;
+- `tags`;
 - `status`;
 - `score`;
 - `maxScore`;
@@ -64,6 +67,8 @@
 - короткий reason или value summary, если backend его отдаёт.
 
 Сортировка: сначала `SortOrder`, затем `Title`.
+
+Группировка: `groupName`; если значение пустое, Front использует `Этап 1`.
 
 ### Карточка задачи
 
@@ -85,8 +90,18 @@ MVP-логика:
 
 - `GET /Api/V1/MissionTask/{code}/Form` возвращает описание формы;
 - Front рендерит универсальную форму по этому описанию;
-- `POST /Api/V1/MissionTask/{code}/Submit` отправляет плоский JSON: `field.key -> value`;
+- `POST /Api/V1/MissionTask/{code}/Submit` отправляет строгий JSON, который ожидает конкретная task-модель;
 - после успешного submit Front обновляет список задач или вызывает пересчёт конкретной задачи.
+
+Пример для `WellClassification`:
+
+```json
+{
+  "answers": {
+    "1": "Нефтяная"
+  }
+}
+```
 
 Если форма недоступна:
 
@@ -109,50 +124,9 @@ MVP-логика:
 
 На время пересчёта блокировать только соответствующую кнопку, не всю страницу.
 
-## API, который нужен Front
+## API
 
-Текущий backend уже имеет:
-
-- `GET /Api/V1/MissionTask`;
-- `GET /Api/V1/MissionTask/{code}/Form`;
-- `POST /Api/V1/MissionTask/{code}/Submit`;
-- `POST /Api/V1/MissionTask/Recalculate`;
-- `POST /Api/V1/MissionTask/{code}/Recalculate`.
-
-Для удобной страницы прогресса добавлен агрегированный endpoint:
-
-```http
-GET /Api/V1/MissionTask/Progress
-```
-
-Ответ MVP:
-
-```ts
-interface IMissionProgressPage {
-  attempt: IMissionAttemptSummary;
-  totalScore: number;
-  maxScore: number;
-  requiredPassed: number;
-  requiredTotal: number;
-  tasks: IMissionTaskProgressItem[];
-}
-
-interface IMissionTaskProgressItem {
-  code: string;
-  title: string;
-  description?: string | null;
-  kind: string;
-  status: string;
-  score?: number | null;
-  maxScore: number;
-  sortOrder: number;
-  isRequired: boolean;
-  calculatedAtUtc?: string | null;
-  hasForm: boolean;
-}
-```
-
-Страница `OilCaseX.Front/src/modules/MissionProgress/ui/MissionProgressPage.vue` использует именно агрегированный endpoint.
+API страницы прогресса, выбора миссии и mock-витрины описан отдельно: [mission-progress-api.md](mission-progress-api.md).
 
 ## Policy
 
@@ -176,7 +150,7 @@ interface IMissionTaskProgressItem {
 - ошибка пересчёта;
 - задача уже недоступна из-за статуса attempt.
 
-Для `Reviewed` и `ResultsPublished` формы должны быть read-only, изменение данных недоступно.
+Для `Submitted`, `Reviewed` и `ResultsPublished` формы должны быть read-only, изменение данных недоступно.
 
 ## Ограничения MVP
 
@@ -193,5 +167,7 @@ interface IMissionTaskProgressItem {
 4. [x] Добавить список задач.
 5. [x] Добавить универсальную форму для `singleChoice` и `decimal`.
 6. [x] Подключить submit и recalculate.
-7. [ ] Подключить policy states к отдельным UI key.
-8. [ ] Проверить сценарий ГРР на реальных данных: seismic program, viewed wells, new borehole research, well classification.
+7. [x] Добавить группы задач и теги.
+8. [x] Отправлять strict JSON для `WellClassification`.
+9. [ ] Подключить policy states к отдельным UI key.
+10. [ ] Проверить сценарий ГРР на реальных данных: seismic program, viewed wells, new borehole research, well classification.

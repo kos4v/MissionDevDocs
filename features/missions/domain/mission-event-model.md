@@ -39,12 +39,19 @@ return Ok<PurchasedBorehole>(result, boreholeId);
 
 | ActionPolicyKey | EntityType | Задача |
 | --- | --- | --- |
+| `Map.View` | — | MapViewed |
+| `Economy.Costs` | — | CostsViewed |
+| `MissionRun.CompleteMove` | — | TurnCompleted |
+| `Mission.Progress.View` | — | MissionProgressChecked |
 | `Boreholes.Research.View` | `PurchasedBorehole` | WellsViewed |
 | `Map.Seismic.Create` | `PurchasedSeismic` | SeismicProgram |
 | `Boreholes.Create` | `PurchasedBorehole` | NewBoreholeResearch |
+| `Boreholes.Research.Purchase` | purchase entity id | ResearchOrdered |
+| `Map.OOA.Create` | — | FacilityBuilt |
+| `Map.Network.CreatePipe` | — | PipelineBuilt |
 
 ## Текущие разрывы подключения
 
 - `Boreholes.Research.View` пока зарегистрирован как `Open`, поэтому просмотр скважины может записываться без `EntityId`. Для задач `WellsViewed` и `NewBoreholeResearch` нужен `EntityType = PurchasedBorehole` и `EntityId = boreholeId`.
-- `Map.Seismic.Create` уже требует entity context, но endpoint покупки сейсмики должен возвращать `Ok<PurchasedSeismic>(..., purchasedSeismicId)`.
+- `Map.Seismic.Create` уже требует entity context, но endpoint покупки сейсмики пока возвращает простой `Ok(purchaseSeismicId)`. Нужно вернуть `Ok<PurchasedSeismic>(purchaseSeismicId, purchaseSeismicId)` или другой явный entity context.
 - После записи события фильтр пока только пишет `MissionEvent`; автоматический вызов `ITask.Decide(missionRunId)` ещё нужно подключить.

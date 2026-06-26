@@ -6,6 +6,8 @@
 - `MissionRun` — игровое состояние; `MissionRun.OwnerSquadId` — владелец.
 - `ActiveMissionRunId` — JWT claim с выбранным прохождением.
 - `MissionRunInitialConfig` — стартовые условия прохождения.
+- `MissionTaskAssignment.GroupName` — группа задачи внутри миссии для пользовательского прогресса.
+- `MissionTaskTag` — тег задачи из общего пула.
 - `Purchased*` — игровые сущности, привязанные к `MissionRunId`.
 
 ## MissionRunInitialConfig
@@ -23,6 +25,8 @@ erDiagram
     Mission ||--o{ MissionTaskAssignment : contains
     MissionTask ||--o{ MissionTaskMetric : measures
     MissionTask ||--o{ MissionTaskAssignment : reused_by
+    MissionTask ||--o{ MissionTaskTagLink : tagged_by
+    MissionTaskTag ||--o{ MissionTaskTagLink : groups
     Mission ||--o{ MissionAttempt : creates
     MissionAttempt ||--o{ MissionAttemptTaskProgress : tracks
     MissionAttempt ||--o{ MissionSubmission : submits
