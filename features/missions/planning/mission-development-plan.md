@@ -17,9 +17,10 @@
 - `EntityActionContext` через `Ok<TEntity>(value, entityId)` — явный способ передать `EntityType/EntityId` в фильтр;
 - `MissionTaskBootstrapService` сидирует executable-задачи в каталог при старте;
 - реализованы task-классы: `WellsViewedTask`, `SeismicProgramTask`, `NewBoreholeResearchTask`, `WellClassificationTask`;
-- для задач есть `MissionTaskController`: `GET /Api/V1/MissionTask`, `GET {code}/Form`, `POST {code}/Submit`;
+- для задач есть `MissionTaskController`: `GET /Api/V1/MissionTask`, `GET /Api/V1/MissionTask/Progress`, `GET {code}/Form`, `POST {code}/Submit`;
 - для ручной проверки прогресса есть `POST /Api/V1/MissionTask/Recalculate` и `POST /Api/V1/MissionTask/{code}/Recalculate`;
 - в админке можно управлять составом задач миссии: добавить задачу из пула, изменить балл/порядок/обязательность, удалить задачу;
+- во фронте таб `Задачи` показывает прогресс active attempt, формы задач, submit и ручной пересчёт;
 - `MissionAttemptService.CreateAttempt` создаёт `MissionRun` + `MissionAttempt` для `Squad`.
 
 ---
@@ -33,7 +34,7 @@
 - [ ] Пометить `Boreholes.Research.View` как entity-action и вернуть `Ok<PurchasedBorehole>(..., boreholeId)` в endpoints просмотра скважины
 - [ ] Вернуть `Ok<PurchasedSeismic>(..., purchasedSeismicId)` в endpoint покупки сейсмики
 - [ ] Проверить `Map.Seismic.Create` delete endpoint: это удаление, но сейчас размечено тем же action key, что создание
-- [ ] `GET /Api/V1/Missions/Current/Progress` — эндпоинт прогресса
+- [ ] Подключить отдельные UI policy keys к элементам страницы прогресса миссии
 
 ---
 

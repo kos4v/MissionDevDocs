@@ -10,5 +10,6 @@
 - [domain/mission-attempt-lifecycle.md](domain/mission-attempt-lifecycle.md) — lifecycle attempt
 - [domain/mission-event-model.md](domain/mission-event-model.md) — запись событий
 - [domain/mission-definition-policy.md](domain/mission-definition-policy.md) — policy и прогресс
+- [frontend/mission-progress-page-requirements.md](frontend/mission-progress-page-requirements.md) — ТЗ страницы прогресса миссии в OilCaseX.Front
 - [../policy/policy-index.md](../policy/policy-index.md) — слой policy
 - [../../missions/geological_exploration/description.md](../../missions/geological_exploration/description.md) — описание миссии GRR_2026
